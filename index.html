@@ -28,15 +28,9 @@ textarea{min-height:105px;resize:vertical;font-size:13px;line-height:1.55}button
 <label for="playerName">あなたの名前</label><input id="playerName" maxlength="20" placeholder="例：あおい">
 <div class="row" style="margin-top:8px"><button class="primary" id="createRoom">新しい部屋を作る</button><button id="joinRoom">この部屋に参加</button></div>
 <div id="shareArea" class="hidden"><label>招待URL（LINEで共有）</label><input id="shareUrl" readonly><div class="row" style="margin-top:7px"><button id="copyUrl">URLをコピー</button><button id="copyCode">部屋コードをコピー</button></div></div>
-<div id="playersArea" class="hidden"><h3>参加者・順番</h3><div id="players" class="players"></div><div class="row" id="hostTurnControls"><label>制限時間（分）<input id="timeLimitMinutes" type="number" min="1" max="180" value="5"></label><button id="saveTimeLimit">制限時間を設定</button></div><p class="muted">順番は参加順です。自分の番で単語を宣言してください。宣言後、全員が自分のカードでマスを選び、確定ボタンを押します。</p></div>
+<div id="playersArea" class="hidden"><h3>参加者・順番</h3><div id="players" class="players"></div><div class="row" id="hostTurnControls"><label>マスを開ける時間（分）<input id="timeLimitMinutes" type="number" min="1" max="180" value="5"></label><label>異議申し立て時間（分）<input id="objectionTimeMinutes" type="number" min="1" max="180" value="2"></label><button id="saveTimeLimit">制限時間を設定</button></div><p class="muted">順番は参加順です。自分の番で単語を宣言してください。宣言後、全員が自分のカードでマスを選び、確定ボタンを押します。</p></div>
 
-<div class="footer">
-<h3>接続設定（初回のみ）</h3>
-<p class="muted">別々のスマホ・PCでリアルタイム共有するにはFirebaseの設定が必要です。管理者が下記を入力して保存し、同じHTMLを公開してください。設定はこのブラウザに保存されます。</p>
-<label for="firebaseConfig">Firebase Web設定（JSON）</label><textarea id="firebaseConfig" placeholder='{"apiKey":"...","authDomain":"...","databaseURL":"https://...-default-rtdb.firebaseio.com","projectId":"...","appId":"..."}'></textarea>
-<div class="row"><button id="saveConfig">設定を保存・接続</button><button id="forgetConfig">設定を消す</button></div>
-<p class="muted">Firebase Consoleで Authentication の匿名ログインを有効化し、Realtime Databaseを作成してください。安全なルール例はHTMLと一緒に案内する説明を参照してください。</p>
-</div>
+
 </section>
 <section class="panel">
 <div id="topInfoPanel" class="status" style="margin-bottom:10px"><h3 style="margin:0 0 8px">📊 あなたの状況</h3><div id="topPlayerStatus">ビンゴ・リーチ情報を表示します</div><div style="margin-top:8px;font-weight:700">👥 ほかの人の状況</div><div id="otherPlayersStatus" class="players" style="margin-top:6px"></div></div><div id="topObjectionArea" class="feed" style="border:2px solid #e4a23a;background:#fffaf0;padding:10px;border-radius:12px;margin-bottom:12px"></div>
@@ -62,6 +56,13 @@ textarea{min-height:105px;resize:vertical;font-size:13px;line-height:1.55}button
 <p class="muted">普通・難しいお題は従来どおりリストを使います。中央マスのお題は初期設定済みです。必要ならCSVを選択して差し替えられます。各プレイヤーの中央には別々のランダムなお題を配置します。</p>
 </div></section>
 </main>
+<div class="footer">
+<h3>接続設定（初回のみ）</h3>
+<p class="muted">別々のスマホ・PCでリアルタイム共有するにはFirebaseの設定が必要です。管理者が下記を入力して保存し、同じHTMLを公開してください。設定はこのブラウザに保存されます。</p>
+<label for="firebaseConfig">Firebase Web設定（JSON）</label><textarea id="firebaseConfig" placeholder='{"apiKey":"...","authDomain":"...","databaseURL":"https://...-default-rtdb.firebaseio.com","projectId":"...","appId":"..."}'></textarea>
+<div class="row"><button id="saveConfig">設定を保存・接続</button><button id="forgetConfig">設定を消す</button></div>
+<p class="muted">Firebase Consoleで Authentication の匿名ログインを有効化し、Realtime Databaseを作成してください。安全なルール例はHTMLと一緒に案内する説明を参照してください。</p>
+</div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
@@ -491,7 +492,7 @@ function makeRoomState(name){
  if(normal.length<16||hard.length<8)throw Error('普通のお題16個以上、難しいお題8個以上を用意してください。');
  if(!center.length)throw Error('中央マス専用CSVを先に読み込んでください。');
  const pid=uid(),card=makeCard(normal,hard,center);
- return {host:pid,timeLimitMinutes:5,normalTopics:normal,hardTopics:hard,centerTopics:center,players:{[pid]:{id:pid,name:name||'プレイヤー1',joinedAt:Date.now(),card,statusCard:card,lines:0}},turnOrder:[pid],turnIndex:0,declarationCounts:{[pid]:0},history:[],claims:{},startedAt:Date.now(),firstTurnChosen:false};
+ return {host:pid,timeLimitMinutes:5,objectionTimeMinutes:2,normalTopics:normal,hardTopics:hard,centerTopics:center,players:{[pid]:{id:pid,name:name||'プレイヤー1',joinedAt:Date.now(),card,statusCard:card,lines:0}},turnOrder:[pid],turnIndex:0,declarationCounts:{[pid]:0},history:[],claims:{},startedAt:Date.now(),firstTurnChosen:false};
 }
 async function createRoom(){
  try{if(!db)await connect(readConfig());const name=$('playerName').value.trim()||'プレイヤー';const state=makeRoomState(name);roomId=uid().toUpperCase();roomRef=db.ref('rooms/'+roomId);await roomRef.set(state);isHost=true;localPlayerId=state.host;selectedCellIndex=null;saveSession();attachRoom();history.replaceState({},'',location.pathname+'?room='+roomId);renderShare();}catch(e){alert(e.message)}
@@ -546,7 +547,7 @@ function renderAll(){
  $('players').innerHTML=(room.turnOrder||[]).map((id,i)=>{const p=room.players?.[id];if(!p)return'';const displayCard=p.statusCard||p.card||[];const st=playerStatus(displayCard);const kick=(isHost&&id!==room.host)?` <button class="small danger" onclick="kickPlayer('${id}')">キック</button>`:'';const force=(isHost)?` <button class="small" onclick="forceNextTurn('${id}')">次の宣言者にする</button>`:'';return `<span class="player ${id===currentTurnId()?'active':''}">${i+1}. ${esc(p.name)}${id===localPlayerId?'（あなた）':''}${id===room.host?' 👑':''}<small>${esc(st)}</small>${force}${kick}</span>`}).join('');
  $('turnLabel').textContent='次の宣言者：'+(room.players?.[currentTurnId()]?.name||'—');
  const liveClaim=room.activeClaim?room.claims?.[room.activeClaim]:null;
- if($('hostTurnControls')){$('hostTurnControls').style.display=isHost?'flex':'none';if(isHost&&$('timeLimitMinutes'))$('timeLimitMinutes').value=room.timeLimitMinutes||5;}
+ if($('hostTurnControls')){$('hostTurnControls').style.display=isHost?'flex':'none';if(isHost&&$('timeLimitMinutes'))$('timeLimitMinutes').value=room.timeLimitMinutes||5;if(isHost&&$('objectionTimeMinutes'))$('objectionTimeMinutes').value=room.objectionTimeMinutes||2;}
  const liveForHost=room.activeClaim?room.claims?.[room.activeClaim]:null;const skipBtn=$('hostSkipObjectionBtn');if(skipBtn)skipBtn.classList.toggle('hidden',!(isHost&&liveForHost?.phase==='objection'));
  if($('claimTimer')){if(liveClaim?.phase==='objection'&&liveClaim.objectionDeadline){const remain=Math.max(0,Math.ceil((liveClaim.objectionDeadline-Date.now())/1000));$('claimTimer').textContent='異議申し立て時間：残り '+Math.floor(remain/60)+'分'+(remain%60)+'秒';}else if(liveClaim?.deadline&&liveClaim.phase!=='objection'){const remain=Math.max(0,Math.ceil((liveClaim.deadline-Date.now())/1000));$('claimTimer').textContent='回答締切まで：'+Math.floor(remain/60)+'分'+(remain%60)+'秒'+(remain===0?'（時間切れ・自動で該当なし）':'');}else $('claimTimer').textContent='回答受付中の制限時間：宣言待ち';}
  const pendingClaim=room.activeClaim?room.claims?.[room.activeClaim]:null; if($('claimProgress')){if(pendingClaim){const waiting=Object.entries(pendingClaim.pending||{}).filter(([id,v])=>v.selected===-2).map(([id])=>room.players?.[id]?.name||'退出者');$('claimProgress').textContent=waiting.length?'回答待ち：'+waiting.join('、'):(pendingClaim.phase==='objection'?'全員回答済み・異議申し立て受付中':'全員の回答が完了しました');}else $('claimProgress').textContent='回答状況：宣言待ち';}
@@ -576,7 +577,6 @@ $('declareBtn').onclick=declareWord;$('wordInput').addEventListener('keydown',e=
 function markCell(i){
  const active=room?.claims?.[room.activeClaim],me=currentPlayer();if(!active?.pending?.[localPlayerId]||active.pending[localPlayerId].selected!==-2||active.phase!=='answering')return;
  const cell=me?.card?.[i];if(!cell||cell.open)return;
- if(active.by===localPlayerId&&isReach(me.card)){const test=me.card.map((c,j)=>j===i?{...c,open:true}:c);if(countLines(test)>countLines(me.card)){alert('リーチ中は、自分の宣言でビンゴになるマスを開けられません。ほかのマスを選んでください。');return;}}
  selectedCellIndex=i;saveSession();renderAll();
 }
 async function confirmCell(){
@@ -584,7 +584,6 @@ async function confirmCell(){
  if(i===null||!active?.pending?.[localPlayerId]||active.pending[localPlayerId].selected!==-2||active.phase!=='answering')return;
  const cell=me?.card?.[i];if(!cell||cell.open){selectedCellIndex=null;saveSession();renderAll();return;}
  const updatedCard=me.card.map((c,j)=>j===i?{...c,open:true,by:active.word}:c);
- if(active.by===localPlayerId&&isReach(me.card)&&countLines(updatedCard)>countLines(me.card)){alert('リーチ中は自分の宣言でビンゴになるマスを開けられません。');return;}
  await roomRef.child('players/'+localPlayerId+'/card/'+i).update({open:true,by:active.word});
  if(isReach(updatedCard)&&!me.reachAt)await roomRef.child('players/'+localPlayerId).update({reachAt:active.time||Date.now(),reachClaimId:active.id});
  await roomRef.child('claims/'+room.activeClaim+'/pending/'+localPlayerId).update({selected:i,topic:cell.topic,linesBefore:countLines(me.card)});
@@ -598,7 +597,7 @@ async function finishIfDone(){
  const phaseRef=roomRef.child('claims/'+claimId+'/phase');
  const phaseTx=await phaseRef.transaction(v=>v==='answering'?'objection':undefined);
  if(!phaseTx.committed||phaseTx.snapshot.val()!=='objection')return;
- const objectionDeadline=Date.now()+120000;
+ const objectionDeadline=Date.now()+Number(room.objectionTimeMinutes||2)*60000;
  await roomRef.child('claims/'+claimId+'/objectionDeadline').set(objectionDeadline);
  const latest=await roomRef.get();const state=latest.val(),active=state.claims[claimId];
  const results=Object.entries(active.pending||{}).map(([pid,x])=>({id:pid,name:state.players?.[pid]?.name||'退出者',topic:x.topic||'該当なし',index:x.selected,linesBefore:Number(x.linesBefore||0),linesAfter:countLines(state.players?.[pid]?.card||[]),bingoOnOtherTurn:active.by!==pid&&countLines(state.players?.[pid]?.card||[])>Number(x.linesBefore||0)}));
@@ -629,7 +628,19 @@ async function finalizeAfterObjection(){
  await roomRef.update(updates);
 }
 async function forceNextTurn(pid){if(!isHost)return;const order=(room.turnOrder||[]).filter(id=>room.players?.[id]);const idx=order.indexOf(pid);if(idx<0)return;await roomRef.update({turnIndex:idx,forcedTurn:pid});}
-$('saveTimeLimit')?.addEventListener('click',async()=>{if(!isHost)return;const n=Math.max(1,Math.min(180,Number($('timeLimitMinutes').value)||5));await roomRef.update({timeLimitMinutes:n});if(room.activeClaim){await roomRef.child('claims/'+room.activeClaim+'/deadline').set(Date.now()+n*60000);}alert('制限時間を'+n+'分に設定しました。');});
+$('saveTimeLimit')?.addEventListener('click',async()=>{
+ if(!isHost||!roomRef)return;
+ const answerMinutes=Math.max(1,Math.min(180,Number($('timeLimitMinutes').value)||5));
+ const objectionMinutes=Math.max(1,Math.min(180,Number($('objectionTimeMinutes').value)||2));
+ await roomRef.update({timeLimitMinutes:answerMinutes,objectionTimeMinutes:objectionMinutes});
+ const active=room.activeClaim?room.claims?.[room.activeClaim]:null;
+ if(active?.phase==='objection'){
+  await roomRef.child('claims/'+room.activeClaim+'/objectionDeadline').set(Date.now()+objectionMinutes*60000);
+ }else if(active?.phase==='answering'){
+  await roomRef.child('claims/'+room.activeClaim+'/deadline').set(Date.now()+answerMinutes*60000);
+ }
+ alert('マスを開ける時間を'+answerMinutes+'分、異議申し立て時間を'+objectionMinutes+'分に設定しました。');
+});
 let timeoutSubmitting=false;
 async function autoSubmitOnTimeout(){const a=room?.claims?.[room.activeClaim];if(!a||!a.pending?.[localPlayerId]||a.pending[localPlayerId].selected!==-2||Date.now()<Number(a.deadline||Infinity)||timeoutSubmitting)return;timeoutSubmitting=true;try{await roomRef.child('claims/'+a.id+'/pending/'+localPlayerId).update({selected:-1,topic:'時間切れ（該当なし）',timedOut:true});await finishIfDone();}finally{timeoutSubmitting=false;}}
 setInterval(()=>{if(room?.activeClaim){renderTimerOnly();if(room.claims?.[room.activeClaim]?.phase==='objection')finalizeAfterObjection();else autoSubmitOnTimeout();}},1000);
